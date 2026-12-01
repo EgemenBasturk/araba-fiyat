@@ -166,6 +166,13 @@ def temizle() -> pd.DataFrame:
     temiz = temiz[temiz["km"] < 2_000_000]          # 2 milyon km üstü yazım hatasıdır
     rapor("7. Mantıksız fiyat/km çıkarıldı", temiz)
 
+    # 8) EDA'da bulundu: tramer tutarı aracın fiyatından büyük olamaz
+    #    (620 bin TL'lik Ford'da 23,7 milyon tramer). İlan sağlam, sadece
+    #    tutar hatalı -> satırı silmek yerine tutarı boş yapıyoruz.
+    hatali = temiz["tramer_tutari"] > temiz["fiyat"]
+    temiz.loc[hatali, "tramer_tutari"] = np.nan
+    print(f"  8. Fiyattan büyük tramer tutarı boşaltıldı: {hatali.sum()} ilan")
+
     return temiz.reset_index(drop=True)
 
 

@@ -57,7 +57,10 @@ CSV → PostgreSQL ⇄ FastAPI ⇄ React
 - [x] Aşama 0: temizleme (src/temizle.py) → data/clean/arabalar.csv (6.671 satır, 28 sütun)
   - EDA'da bakılacak: tramer_tutari max 23,7M (yazım hatası?), km=0 ilanlar, 38,5M TL lüks araçlar
 - [x] Aşama 1: DB şeması (sql/01_sema.sql) + yükleme (src/yukle.py, .venv). 39 marka, 213 seri, 1673 model, 81 il, 6671 ilan. VIEW: ilan_detay
-- [ ] Sıradaki: kullanıcı SQL alıştırmaları → Aşama 2 EDA + ML
+- [x] Aşama 2a: EDA (notebooks/01_eda.ipynb, kernel "Python (araba-fiyat)"). Kararlar:
+  hedef=log(fiyat); model adı yerine marka+seri+motor; eksikler "bilinmiyor"+bayrak;
+  değişen parça etkisi yaşa bağlı (etkileşim) → ağaç modelleri; tramer>fiyat 2 ilan boşaltıldı
+- [ ] Aşama 2b: ML modelleri (baseline → lineer → ridge → RF → LightGBM) + paralelde FastAPI iskelet agent'ı
   Bulunan sorunlar (çözüldü):
   - "kilometre(Km)" ve "yıl" sütunları yer değiştirmiş
   - fiyat/km yazı ("1.169.000 TL") → sayı
