@@ -1,0 +1,11 @@
+# Araba Fiyat Tahmini + Oyunlar
+
+Türkiye ikinci el araç ilanlarıyla fiyat tahmini (ML) ve tahmin oyunları.
+Plan ve durum: [PLAN.md](PLAN.md)
+
+## Kurulum
+1. Veri: Kaggle'dan [Car Prices Turkey](https://www.kaggle.com/datasets/omrfrk125/car-prices-turkey) indir,
+   `car_prices_tr.csv` dosyasını `data/raw/` içine koy.
+2. `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`
+3. PostgreSQL: `createdb araba_fiyat && psql araba_fiyat -f sql/01_sema.sql`
+4. `.venv/bin/python src/temizle.py && .venv/bin/python src/yukle.py`
