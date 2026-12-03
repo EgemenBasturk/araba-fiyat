@@ -6,3 +6,6 @@ __pycache__/
 # Veri GitHub'a gitmesin: Kaggle'dan indiriliyor (bkz. README)
 data/
 .pytest_cache/
+
+# Eğitilmiş model: src/egit.py ile yeniden üretilir
+models/

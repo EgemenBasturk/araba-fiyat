@@ -50,6 +50,23 @@ CSV → PostgreSQL ⇄ FastAPI ⇄ React
 | 3 | Tahmin API + sayfa | 2 agent paralel, lider birleştirir; FastAPI'de kullanıcı da kurcalar |
 | 4 | Oyunlar | oyun başına 1 agent |
 | 5 | Liderlik tablosu, cila | 1-2 agent |
+| 6 | İkinci veri kaynağı: arabam.com (aşağıya bak) | 1 agent (ayrı worktree) |
+
+## Aşama 6 — İkinci veri kaynağı: arabam.com (PLAN, henüz başlanmadı)
+Ön koşul: Adım 4-5, egit.py ve /tahmin'in modelle çalışması bitmiş olsun.
+1. **Önce izin kontrolü:** arabam.com/robots.txt + kullanım koşulları (otomatik veri toplama yasak mı?).
+   - Açıkça yasak → scraper YOK, B planı: Kaggle'daki hazır arabam veri setleri
+     (omerdasc 2.450 ilan, mehmettanriverdi).
+   - Belirsiz → çok küçük, nazik, sadece eğitim amaçlı, kişisel veri yok; ya da B planı.
+   - İzin var → devam.
+2. **Scraper kuralları:** robots.txt'ye uy; istekler arası birkaç sn bekle; CAPTCHA/proxy/engel aşma YOK
+   (engellenirsek dur); sadece araç özellikleri + fiyat (satıcı adı/telefon/adres YOK); birkaç bin ilan, tek sefer.
+3. **Yapı:** src/scraper/indir.py (ham HTML diske) → ayristir.py (JSON-LD varsa onu kullan) →
+   normalize.py (boya-değişen → parça sayıları, seri adı eşleştirme).
+4. **DB:** sql/02_kaynak_ekle.sql → ilanlar.kaynak ('kaggle_sahibinden' / 'arabam') — migration pratiği.
+5. **ML deneyleri:** sahibinden'de eğit → arabam'da test (genelleme); Nisan 2025 → Aralık 2026 fiyat kayması
+   (data drift / enflasyon; ilan tarihi özelliği, enflasyon düzeltmesi, yeni veriyle eğitim karşılaştırması);
+   iki kaynağı birleştirmek hatayı düşürüyor mu?; oyunlar için güncel fiyatlar.
 
 ## Durum
 - [x] PostgreSQL 18 kuruldu (brew), servis çalışıyor, `araba_fiyat` veritabanı oluşturuldu
@@ -60,7 +77,35 @@ CSV → PostgreSQL ⇄ FastAPI ⇄ React
 - [x] Aşama 2a: EDA (notebooks/01_eda.ipynb, kernel "Python (araba-fiyat)"). Kararlar:
   hedef=log(fiyat); model adı yerine marka+seri+motor; eksikler "bilinmiyor"+bayrak;
   değişen parça etkisi yaşa bağlı (etkileşim) → ağaç modelleri; tramer>fiyat 2 ilan boşaltıldı
-- [ ] Aşama 2b: ML modelleri (baseline → lineer → ridge → RF → LightGBM) + paralelde FastAPI iskelet agent'ı
+- [x] FastAPI iskeleti (agent, main'e merge edildi): api/, tests/ (7 test). /saglik çalışıyor;
+  /markalar, /markalar/{marka}/seriler, /ilanlar/rastgele(?marka=), POST /tahmin YAZILDI (kullanıcı
+  istedi, Claude yazdı + anlattı). /tahmin şimdilik SQL baseline (seri ±yıl medyanı, p10–p90) →
+  ML modeli hazır olunca içi model.predict olacak. 11 test geçiyor.
+  Çalıştırma: .venv/bin/uvicorn api.main:app --reload → http://127.0.0.1:8000/docs
+- [ ] Aşama 2b: ML (notebooks/02_modeller.ipynb, src/ozellikler.py)
+  - [x] Adım 1 baseline: seri+yaş grubu medyanı → medyan hata %12, R²(log) 0.835 (çıta)
+  - [x] Adım 2 lineer (Pipeline+OneHot+Imputer): medyan %11.9, MAPE 16.0, R² 0.893; ek özellikler
+        (yas², yas×değişen, log km) işe yaramadı. Şüpheli: yeni yıl + çok km ilanlar (yıl hatası?)
+  - [x] Adım 3 (hücreler eklendi, KULLANICI çalıştıracak): 5-kat CV; ölçeksiz lineer sayısal
+        kararsızlık (rank 241/284, cond 7e24) → ölçekleme ile %12 → %8.7; Ridge α=1 seçildi
+        → test medyan %8.8, MAPE 12.6, R² 0.923; Lasso α=0.001 → 45/284 özellik, %10.2
+  - [x] Adım 4 (hücreler eklendi, KULLANICI çalıştıracak): tek ağaç aşırı öğreniyor (sınırsız: eğitim %0,
+        CV %12.2; en iyi yaprak≥10 → %11.5). Random Forest (300 ağaç, max_features=0.5, OrdinalEncoder)
+        → CV %8.07, test medyan %7.7, MAPE 11.6, R² 0.930 → şimdiki en iyi. Taycan düzeldi, Tesla kötüleşti.
+  - [x] Adım 5 (hücreler eklendi, KULLANICI çalıştıracak): LightGBM (num_leaves=7, 1000 ağaç, lr 0.05,
+        native kategorik, imputer yok) → CV %7.23, test medyan %7.4, MAPE 11.0, R² 0.936, MAE 104 bin.
+        SEÇİLEN MODEL. Erken durdurma 789. ağaçta. Kategori=sayı yapınca %7.66.
+        Not: lightgbm 4.7'de eval_set deprecated ama eval_X/eval_y liste ile hata veriyor → eval_set + uyarı filtresi.
+        Tüm modellerin en kötüleri aynı ilanlar (klasik, Tesla, şüpheli yıl) → oyunlarda şüpheli ilanları ele.
+  - [x] src/egit.py: tüm veriyle eğitir → models/fiyat_modeli.joblib (gitignore'da, yeniden üretilir).
+        Paket: model + sütunlar + referans_yil (2025) + bilinen (marka, seri) çiftleri + %80 aralık
+        çarpanları (OOF artıkların p10/p90: ×0.856…×1.167, kapsama %80) + bilgi (CV medyan %7.42).
+        Ortak tarif: ozellikler.model_olustur().
+  - [x] API: /tahmin artık LightGBM (api/model.py: lru_cache ile tek yükleme, lifespan'da ısıtma,
+        istekten_tablo = eğitimle aynı hazırlık). Tanınmayan marka+seri → 404. GET /tahmin/model.
+        İstekte olmayan alanlar: cekis/satici_turu="bilinmiyor", lokal/belirtilmemiş parça=0. 17 test geçiyor.
+        Not: ağır hasar etkisi zayıf (~-%4, sadece 48 örnek); motor bilgisi boşken tahmin yükseliyor.
+- [ ] Sıradaki: Aşama 3 arayüz (React + Vite) → Aşama 4 oyunlar
   Bulunan sorunlar (çözüldü):
   - "kilometre(Km)" ve "yıl" sütunları yer değiştirmiş
   - fiyat/km yazı ("1.169.000 TL") → sayı

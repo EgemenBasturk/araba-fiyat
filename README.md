@@ -9,3 +9,6 @@ Plan ve durum: [PLAN.md](PLAN.md)
 2. `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`
 3. PostgreSQL: `createdb araba_fiyat && psql araba_fiyat -f sql/01_sema.sql`
 4. `.venv/bin/python src/temizle.py && .venv/bin/python src/yukle.py`
+5. Modeli eğit: `.venv/bin/python src/egit.py` → `models/fiyat_modeli.joblib`
+6. API: `.venv/bin/uvicorn api.main:app --reload` → http://127.0.0.1:8000/docs
+7. Testler: `.venv/bin/python -m pytest -q`

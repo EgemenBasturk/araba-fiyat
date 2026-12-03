@@ -41,10 +41,35 @@ class TahminCevabi(BaseModel):
     ust_sinir: int
 
 
-# TODO (sen yaz): GET /ilanlar/rastgele için bir cevap modeli istersen buraya ekle.
-# İpucu: ilan_detay görünümündeki sütunlardan ihtiyacın olanları alan olarak yaz:
-#   class IlanOzeti(BaseModel):
-#       ilan_id: int
-#       marka: str
-#       ...
-# Sonra endpoint'te response_model=IlanOzeti de.
+class IlanOzeti(BaseModel):
+    """GET /ilanlar/rastgele cevabı: oyunda gösterilecek araba kartı.
+    ilan_detay görünümünde 30'a yakın sütun var; kartta gerekenleri seçiyoruz.
+    response_model olarak verilince FastAPI fazladan sütunları cevaptan otomatik atar."""
+
+    ilan_id: int
+    marka: str
+    seri: str
+    model: str
+    il: str
+    yil: int
+    km: int
+    vites: str | None
+    yakit: str | None
+    kasa_tipi: str | None
+    renk: str | None
+    motor_hacmi: float | None
+    motor_gucu: float | None
+    boyali_parca: int
+    degisen_parca: int
+    hasar_durumu: str
+    fiyat: int
+
+
+class ModelBilgisi(BaseModel):
+    """GET /tahmin/model cevabı: çalışan modelin kimliği."""
+
+    model: str
+    egitim_tarihi: str
+    ilan_sayisi: int
+    cv_medyan_hata_yuzde: float
+    cv_mape_yuzde: float
