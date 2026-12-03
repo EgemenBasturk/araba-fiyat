@@ -9,3 +9,7 @@ data/
 
 # Eğitilmiş model: src/egit.py ile yeniden üretilir
 models/
+
+# Arayüz (frontend/.gitignore da bunları kapsıyor; kökten de garanti olsun)
+frontend/node_modules/
+frontend/dist/

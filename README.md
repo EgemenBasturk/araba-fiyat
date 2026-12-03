@@ -12,3 +12,4 @@ Plan ve durum: [PLAN.md](PLAN.md)
 5. Modeli eğit: `.venv/bin/python src/egit.py` → `models/fiyat_modeli.joblib`
 6. API: `.venv/bin/uvicorn api.main:app --reload` → http://127.0.0.1:8000/docs
 7. Testler: `.venv/bin/python -m pytest -q`
+8. Arayüz: `cd frontend && npm install && npm run dev` → http://localhost:5173 (ayrıntı: [frontend/README.md](frontend/README.md))

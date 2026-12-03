@@ -1,0 +1,70 @@
+// Tüm backend (FastAPI) çağrıları bu dosyada.
+// Neden tek dosya? Adres, hata işleme gibi ortak işler tek yerde olur;
+// bileşenler "fetch nasıl yapılır" ile uğraşmaz, sadece tahminAl(...) gibi fonksiyon çağırır.
+
+// Vite, VITE_ ile başlayan ortam değişkenlerini import.meta.env üzerinden verir
+// (ör. frontend/.env.local içine VITE_API_URL=http://... yazılabilir).
+export const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000'
+
+// Backend'in HTTP durum kodunu da taşıyan hata sınıfı.
+// Böylece sayfa "404 mü, 422 mi, ağ hatası mı" ayrımını yapıp uygun mesajı gösterebilir.
+export class ApiHatasi extends Error {
+  constructor(mesaj, durum) {
+    super(mesaj)
+    this.name = 'ApiHatasi'
+    this.durum = durum // HTTP kodu; ağ hatasında 0
+  }
+}
+
+// FastAPI hata gövdesi iki biçimde gelir:
+//  - HTTPException: {"detail": "metin"}
+//  - Doğrulama (422): {"detail": [{"loc": [...], "msg": "..."}]}
+function detayiMetneCevir(detail) {
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    return detail
+      .map((h) => `${(h.loc ?? []).filter((p) => p !== 'body').join('.')}: ${h.msg}`)
+      .join('; ')
+  }
+  return null
+}
+
+// Ortak istek fonksiyonu: tüm çağrılar buradan geçer.
+async function istek(yol, secenekler = {}) {
+  let yanit
+  try {
+    yanit = await fetch(`${API_URL}${yol}`, {
+      ...secenekler,
+      headers: { 'Content-Type': 'application/json', ...secenekler.headers },
+    })
+  } catch {
+    // fetch sadece ağ seviyesinde (sunucu kapalı, CORS) hata fırlatır; 404/500'de fırlatmaz.
+    throw new ApiHatasi("API'ye ulaşılamadı, uvicorn çalışıyor mu?", 0)
+  }
+
+  // Gövdeyi bir kez okuyoruz; JSON değilse null kalır.
+  const govde = await yanit.json().catch(() => null)
+
+  if (!yanit.ok) {
+    const mesaj = detayiMetneCevir(govde?.detail) ?? `Sunucu hatası (${yanit.status})`
+    throw new ApiHatasi(mesaj, yanit.status)
+  }
+  return govde
+}
+
+// encodeURIComponent: "Mercedes - Benz" gibi boşluklu adlar URL'de bozulmasın diye.
+export const markalariGetir = () => istek('/markalar')
+
+export const serileriGetir = (marka) =>
+  istek(`/markalar/${encodeURIComponent(marka)}/seriler`)
+
+export const tahminAl = (arac) =>
+  istek('/tahmin', { method: 'POST', body: JSON.stringify(arac) })
+
+export const modelBilgisiGetir = () => istek('/tahmin/model')
+
+// Oyunlar için: rastgele bir ilan kartı (marka verilirse o markadan).
+export const rastgeleIlanGetir = (marka) => {
+  const sorgu = marka ? `?marka=${encodeURIComponent(marka)}` : ''
+  return istek(`/ilanlar/rastgele${sorgu}`)
+}

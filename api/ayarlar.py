@@ -12,4 +12,4 @@ VARSAYILAN_DATABASE_URL = "postgresql+psycopg://localhost/araba_fiyat"
 DATABASE_URL: str = os.environ.get("DATABASE_URL", VARSAYILAN_DATABASE_URL)
 
 # React geliştirme sunucusu (Vite) bu adreste çalışacak.
-CORS_IZINLI_ADRESLER: list[str] = ["http://localhost:5173"]
+CORS_IZINLI_ADRESLER: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
