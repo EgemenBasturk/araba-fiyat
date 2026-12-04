@@ -1,0 +1,293 @@
+/* "Fiyatı Tahmin Et" sayfasına özel stiller. Tüm sınıflar "ft-" ile başlıyor:
+   CSS sınıfları global olduğu için diğer oyunların sınıflarıyla çakışmasın. */
+
+.ft-panel {
+  margin-top: 1rem;
+  padding: 1.25rem;
+  background: var(--yuzey);
+  border: 1px solid var(--kenar);
+  border-radius: var(--radius);
+}
+
+.ft-panel h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.75rem;
+}
+
+/* --- Başlangıç --- */
+.ft-baslangic ul {
+  margin: 0 0 0.75rem;
+  padding-left: 1.2rem;
+}
+
+.ft-kural-izgara {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.ft-kural-izgara span {
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.ft-baslangic button {
+  min-width: 160px;
+}
+
+/* --- Puan renkleri (yeşil / sarı / kırmızı) --- */
+.ft-iyi { color: #166534; background: #dcfce7; }
+.ft-orta { color: #854d0e; background: #fef3c7; }
+.ft-kotu { color: #991b1b; background: #fee2e2; }
+
+/* --- Üst bilgi: soru sayısı, ilerleme çubuğu, puan --- */
+.ft-ust-bilgi {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.ft-ilerleme {
+  flex: 1;
+  height: 8px;
+  background: var(--kenar);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.ft-ilerleme div {
+  height: 100%;
+  background: var(--ana);
+  transition: width 0.3s;
+}
+
+/* --- Kart + giriş/sonuç yan yana; dar ekranda alt alta --- */
+.ft-duzen {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+
+.ft-duzen .ft-panel {
+  margin-top: 0;
+}
+
+@media (max-width: 680px) {
+  .ft-duzen {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ft-kart-fiyat {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 0.9rem;
+  padding-top: 0.7rem;
+  border-top: 1px dashed var(--kenar);
+  color: var(--soluk);
+}
+
+.ft-kart-fiyat .fiyat {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--metin);
+}
+
+/* --- Tahmin formu --- */
+.ft-tahmin-formu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.ft-tahmin-formu label {
+  font-weight: 600;
+}
+
+.ft-girdi-kutusu {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--kenar);
+  border-radius: 8px;
+  background: var(--yuzey);
+}
+
+.ft-girdi-kutusu:focus-within {
+  outline: 2px solid var(--ana);
+  outline-offset: -1px;
+}
+
+.ft-girdi-kutusu input {
+  flex: 1;
+  min-width: 0; /* flex içinde input'un taşmasını engeller */
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 600;
+  padding: 0.6rem 0.75rem;
+  border: none;
+  background: transparent;
+  color: var(--metin);
+  text-align: right;
+  outline: none;
+}
+
+.ft-birim {
+  padding-right: 0.75rem;
+  color: var(--soluk);
+  font-weight: 600;
+}
+
+/* --- Tur sonucu --- */
+.ft-sonuc {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.ft-puan {
+  align-self: center;
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  padding: 0.4rem 1.2rem;
+  border-radius: 999px;
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.ft-puan small {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.ft-karsilastirma {
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ft-karsilastirma div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--kenar);
+  padding-bottom: 0.4rem;
+}
+
+.ft-karsilastirma dt {
+  color: var(--soluk);
+}
+
+.ft-karsilastirma dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.ft-yon {
+  font-size: 0.8rem;
+  color: var(--soluk);
+}
+
+/* --- Bitiş --- */
+.ft-bitis {
+  text-align: center;
+}
+
+.ft-bitis > p {
+  margin: 0;
+}
+
+.ft-toplam {
+  font-size: 3rem;
+  font-weight: 800;
+  color: var(--ana);
+  line-height: 1.1;
+}
+
+.ft-toplam small {
+  font-size: 1.2rem;
+  color: var(--soluk);
+  font-weight: 600;
+}
+
+.ft-dugmeler {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.ft-dugmeler button {
+  min-width: 160px;
+}
+
+/* Bağlantıyı ikincil düğme gibi gösterir. */
+.ft-ikincil {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 160px;
+  padding: 0.75rem;
+  border: 1px solid var(--kenar);
+  border-radius: 8px;
+  color: var(--metin);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ft-ikincil:hover {
+  border-color: var(--ana);
+  color: var(--ana);
+}
+
+.ft-tablo-kutusu {
+  overflow-x: auto;
+}
+
+.ft-ozet {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.ft-ozet th,
+.ft-ozet td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--kenar);
+  white-space: nowrap;
+}
+
+.ft-ozet th {
+  color: var(--soluk);
+  font-weight: 600;
+}
+
+.ft-rozet {
+  display: inline-block;
+  min-width: 2.5rem;
+  text-align: center;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  .ft-toplam {
+    font-size: 2.4rem;
+  }
+
+  .ft-dugmeler > * {
+    flex: 1;
+  }
+}
