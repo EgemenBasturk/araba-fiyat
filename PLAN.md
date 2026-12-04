@@ -122,7 +122,14 @@ CSV → PostgreSQL ⇄ FastAPI ⇄ React
       Kurallar: fiyat puanı 100·(1−hata/0.5) taban 0; 10 soru; yüksek-düşük doğru=10 puan, ilk yanlışta biter,
       fiyatlar ≥%15 farklı. Modele Karşı: model tahmini = OOF (egit.py paketinde oof_tahminler; son model
       ilanları ezberlediği için). 26 test (tests/test_oyunlar.py geçici oyuncu oluşturup siler).
-- [ ] Sıradaki: oyun sayfaları (oyun başına 1 agent, paralel) + oyuncu adı girişi + liderlik sayfası
+- [x] Oyun sayfaları: önce lider ortak temeli main'e koydu (12f4d38: api.js oyun çağrıları, oyuncu.js +
+      OyuncuGerekli (localStorage, şifresiz), IlanKarti, LiderlikTablosu, /liderlik, yer tutucular, yönlendirme);
+      sonra 3 agent paralel, her biri SADECE kendi sayfa dosyası + .css (ft-/yd-/mk- önek) → çakışmasız merge.
+      FiyatTahminOyunu (t2p), YuksekDusukOyunu (t2q, rekor localStorage), ModeleKarsiOyunu (t2r, 3'lü eksen,
+      modele-karsi/ alt bileşenler). Agent'lar backend kapalı olduğu için tarayıcı/curl testi YAPAMADI.
+- [x] Kullanıcı 3 oyunu tarayıcıda denedi: çalışıyor. Agent'lar kapatıldı, worktree/dallar silindi.
+- [ ] Yarıda bırakılan oyunlar hiç bitmiyor (liderliğe girmiyor): çıkışta oyunuBitir veya
+      "1 saattir tur yok → bitir" temizlik SQL'i (zamanlanmış iş) — kararlaştırılacak
   Bulunan sorunlar (çözüldü):
   - "kilometre(Km)" ve "yıl" sütunları yer değiştirmiş
   - fiyat/km yazı ("1.169.000 TL") → sayı
