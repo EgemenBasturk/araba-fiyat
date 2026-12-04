@@ -13,3 +13,6 @@ Plan ve durum: [PLAN.md](PLAN.md)
 6. API: `.venv/bin/uvicorn api.main:app --reload` → http://127.0.0.1:8000/docs
 7. Testler: `.venv/bin/python -m pytest -q`
 8. Arayüz: `cd frontend && npm install && npm run dev` → http://localhost:5173 (ayrıntı: [frontend/README.md](frontend/README.md))
+9. Oyun temizliği (yarıda bırakılan oyunları kapatır): `psql araba_fiyat -f sql/03_temizlik.sql` (bir kez),
+   sonra cron ile 15 dakikada bir: `crontab -e` → `*/15 * * * * /Users/<sen>/araba-fiyat/scripts/temizlik.sh`
+   Kayıtlar: `logs/temizlik.log`

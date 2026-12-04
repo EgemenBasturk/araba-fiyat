@@ -128,8 +128,10 @@ CSV → PostgreSQL ⇄ FastAPI ⇄ React
       FiyatTahminOyunu (t2p), YuksekDusukOyunu (t2q, rekor localStorage), ModeleKarsiOyunu (t2r, 3'lü eksen,
       modele-karsi/ alt bileşenler). Agent'lar backend kapalı olduğu için tarayıcı/curl testi YAPAMADI.
 - [x] Kullanıcı 3 oyunu tarayıcıda denedi: çalışıyor. Agent'lar kapatıldı, worktree/dallar silindi.
-- [ ] Yarıda bırakılan oyunlar hiç bitmiyor (liderliğe girmiyor): çıkışta oyunuBitir veya
-      "1 saattir tur yok → bitir" temizlik SQL'i (zamanlanmış iş) — kararlaştırılacak
+- [x] Yarım oyun temizliği: sql/03_temizlik.sql → FUNCTION yarim_oyunlari_kapat(esik='1 hour'):
+      turu olmayan eski oyunları SİLER, turu olanları son tur zamanıyla BİTİRİR; (bitirilen, silinen) döner.
+      scripts/temizlik.sh (tam yollarla, logs/temizlik.log'a yazar) + macOS cron her 15 dk (pg_cron kurulu değil).
+      4 senaryo transaction içinde test edildi.
   Bulunan sorunlar (çözüldü):
   - "kilometre(Km)" ve "yıl" sütunları yer değiştirmiş
   - fiyat/km yazı ("1.169.000 TL") → sayı
