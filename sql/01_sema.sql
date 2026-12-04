@@ -8,6 +8,15 @@
 -- Tersten siliyoruz: ilanlar modellere bağlı, modeller serilere...
 -- Bağlı olunan tabloyu önce silmeye çalışırsak FK buna izin vermez.
 -- Görünüm de ilanlar'a bağlı olduğu için en önce o gider.
+-- 02_oyun.sql'deki oyun tabloları ilanlar'a FK ile bağlı → önce onlar gitmeli.
+-- DİKKAT: bu dosya oyun verilerini de siler; sonra 02_oyun.sql'i tekrar çalıştır.
+DROP VIEW     IF EXISTS liderlik;
+DROP VIEW     IF EXISTS oyun_skorlari;
+DROP TABLE    IF EXISTS oyun_turlari;
+DROP TABLE    IF EXISTS oyunlar;
+DROP TABLE    IF EXISTS oyuncular;
+DROP FUNCTION IF EXISTS tur_kontrol();
+
 DROP VIEW  IF EXISTS ilan_detay;
 DROP TABLE IF EXISTS ilanlar;
 DROP TABLE IF EXISTS modeller;

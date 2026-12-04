@@ -38,6 +38,10 @@ def yukle() -> None:
     with psycopg.connect(BAGLANTI) as conn, conn.cursor() as cur:
 
         # TRUNCATE: tabloları boşaltır. RESTART IDENTITY: SERIAL sayaçlarını 1'e döndürür.
+        # NOT: 02_oyun.sql çalıştırıldıysa oyun_turlari ilanlar'a FK ile bağlıdır ve bu satır
+        # "cannot truncate a table referenced in a foreign key constraint" hatası verir.
+        # Bu bilerek böyle: veriyi yeniden yüklemek oyun geçmişini bozar. Gerçekten istiyorsan
+        # önce 01_sema.sql + 02_oyun.sql ile her şeyi sıfırla.
         cur.execute("TRUNCATE ilanlar, modeller, seriler, markalar, iller RESTART IDENTITY")
 
         # --- 1) markalar ----------------------------------------------------

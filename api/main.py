@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from api.ayarlar import CORS_IZINLI_ADRESLER
 from api.model import model_paketi
-from api.routers import ilanlar, saglik, tahmin
+from api.routers import ilanlar, oyunlar, saglik, tahmin
 
 
 @asynccontextmanager
@@ -40,3 +40,4 @@ app.add_middleware(
 app.include_router(saglik.router)
 app.include_router(ilanlar.router)
 app.include_router(tahmin.router)
+app.include_router(oyunlar.router)

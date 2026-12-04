@@ -105,7 +105,24 @@ CSV → PostgreSQL ⇄ FastAPI ⇄ React
         istekten_tablo = eğitimle aynı hazırlık). Tanınmayan marka+seri → 404. GET /tahmin/model.
         İstekte olmayan alanlar: cekis/satici_turu="bilinmiyor", lokal/belirtilmemiş parça=0. 17 test geçiyor.
         Not: ağır hasar etkisi zayıf (~-%4, sadece 48 örnek); motor bilgisi boşken tahmin yükseliyor.
-- [ ] Sıradaki: Aşama 3 arayüz (React + Vite) → Aşama 4 oyunlar
+- [x] Aşama 3a arayüz iskeleti (agent t2k, dal arayuz-iskelet → main'e ff merge): frontend/ Vite + React 19
+      (düz JS) + react-router-dom. src/api.js (tüm çağrılar, ApiHatasi.durum), bicim.js, bilesenler/,
+      sayfalar/AnaSayfa.jsx (KARTLAR dizisi: oyun eklenince yol ver, "yakında"yı kaldır), sayfalar/Tahmin.jsx.
+      Çalıştırma: cd frontend && npm run dev → http://localhost:5173. CORS'a 127.0.0.1:5173 eklendi.
+- [x] Oyun DB: sql/02_oyun.sql — oyuncular 1-N oyunlar(oyun_tipi burada, 3NF) 1-N oyun_turlari.
+      Yüksek-düşük için ilan_id_2 + secilen_ilan_id; tahmin_fiyat, model_tahmini. Satır içi kurallar CHECK,
+      oyun tipine bağlı kurallar TRIGGER (tur_kontrol). Toplam puan saklanmıyor: VIEW oyun_skorlari +
+      liderlik (RANK() OVER PARTITION BY oyun_tipi, sadece bitmiş oyunlar). ilanlar FK'ları CASCADE'siz →
+      yukle.py TRUNCATE artık hata verir (bilerek); 01_sema.sql oyun tablolarını da siler.
+- [x] Oyun API'leri (api/routers/oyunlar.py, api/puanlama.py): POST /oyuncular (UPSERT, şifresiz),
+      POST /oyunlar (201), GET /oyunlar/{id}/soru (kartlar FİYATSIZ: IlanKarti; sorulmuş ilan tekrar gelmez;
+      OYUNA_UYGUN filtre: yil>=1995, km<=60k*yaş, 100k–20M TL), POST /oyunlar/{id}/turlar (tek transaction:
+      FOR UPDATE kilit → gerçek fiyat DB'den → puan sunucuda → INSERT (trigger denetler) → bitiş → toplam VIEW'dan),
+      POST /oyunlar/{id}/bitir, GET /oyunlar/{id}, GET /liderlik?oyun_tipi&limit. get_db_yazma = engine.begin().
+      Kurallar: fiyat puanı 100·(1−hata/0.5) taban 0; 10 soru; yüksek-düşük doğru=10 puan, ilk yanlışta biter,
+      fiyatlar ≥%15 farklı. Modele Karşı: model tahmini = OOF (egit.py paketinde oof_tahminler; son model
+      ilanları ezberlediği için). 26 test (tests/test_oyunlar.py geçici oyuncu oluşturup siler).
+- [ ] Sıradaki: oyun sayfaları (oyun başına 1 agent, paralel) + oyuncu adı girişi + liderlik sayfası
   Bulunan sorunlar (çözüldü):
   - "kilometre(Km)" ve "yıl" sütunları yer değiştirmiş
   - fiyat/km yazı ("1.169.000 TL") → sayı

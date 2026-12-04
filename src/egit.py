@@ -65,6 +65,11 @@ def main():
         # model tanımadığı seri için de bir sayı üretir ama o sayı sadece tahmin değil, uydurma olur.
         "bilinen_seriler": sorted(set(zip(df["marka"], df["seri"]))),
         "aralik_carpanlari": (float(alt_carpan), float(ust_carpan)),
+        # "Modele Karşı" oyunu için: her ilanın, O İLANI HİÇ GÖRMEMİŞ bir modelle yapılan tahmini.
+        # Son model tüm ilanları eğitimde gördü (ezberledi); oyunda onu kullanmak modele
+        # kopya vermek olurdu. Çapraz doğrulama tahminleri dürüst: ilan_id → TL.
+        "oof_tahminler": {int(i): int(round(float(np.exp(t)), -3))
+                          for i, t in zip(df["ilan_id"], oof_tahmin)},
         "bilgi": {
             "model": "LightGBM (7 yaprak, 1000 ağaç)",
             "egitim_tarihi": datetime.now().isoformat(timespec="seconds"),
