@@ -269,3 +269,33 @@ button:disabled {
   font-size: 0.85rem;
   color: var(--soluk);
 }
+
+/* --- Oyunlar: ortak parçalar (oyun sayfalarına özel stiller kendi .css dosyalarında) --- */
+.oyuncu-bilgisi { color: #666; font-size: 0.9rem; }
+.baglanti-dugme {
+  background: none; color: inherit; padding: 0; border: none;
+  text-decoration: underline; cursor: pointer; font-size: inherit;
+}
+.baglanti-dugme:hover:not(:disabled) { background: none; }
+.oyuncu-formu { display: flex; flex-direction: column; gap: 0.75rem; max-width: 360px; }
+.oyuncu-formu label { display: flex; flex-direction: column; gap: 0.3rem; }
+.oyuncu-formu input { padding: 0.55rem 0.7rem; font-size: 1rem; border: 1px solid #ccc; border-radius: 8px; }
+
+.ilan-karti {
+  display: block; width: 100%; text-align: left; font: inherit; color: inherit;
+  background: #fff; border: 1px solid #e3e3e3; border-radius: 12px; padding: 1rem 1.2rem;
+}
+.ilan-karti h3 { margin: 0 0 0.6rem; display: flex; flex-direction: column; }
+.ilan-karti h3 small { font-weight: normal; color: #777; font-size: 0.85rem; }
+.ilan-karti dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 1rem; }
+.ilan-karti dl div { display: flex; flex-direction: column; }
+.ilan-karti dt { font-size: 0.75rem; color: #888; }
+.ilan-karti dd { margin: 0; }
+.ilan-karti.tiklanabilir { cursor: pointer; transition: border-color 0.15s, transform 0.15s; }
+.ilan-karti.tiklanabilir:hover { border-color: #888; transform: translateY(-2px); background: #fff; }
+.ilan-karti.secili { border-color: #2563eb; box-shadow: 0 0 0 2px #2563eb33; }
+
+table.liderlik { width: 100%; border-collapse: collapse; }
+table.liderlik th, table.liderlik td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid #eee; }
+table.liderlik tr.vurgu { background: #fff7d6; font-weight: 600; }
+.liderlik-izgara { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; }

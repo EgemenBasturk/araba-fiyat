@@ -68,3 +68,36 @@ export const rastgeleIlanGetir = (marka) => {
   const sorgu = marka ? `?marka=${encodeURIComponent(marka)}` : ''
   return istek(`/ilanlar/rastgele${sorgu}`)
 }
+
+// --- Oyunlar ---------------------------------------------------------------
+// Akış: oyuncuOlustur → oyunBaslat → (soruGetir → turGonder) × N → oyun bitince oyunOzeti/liderlik.
+// Fiyat istemciye sadece turGonder'in CEVABINDA gelir; soru kartlarında fiyat yoktur.
+
+const postJson = (yol, govde) => istek(yol, { method: 'POST', body: JSON.stringify(govde) })
+
+// Ad varsa mevcut oyuncuyu, yoksa yenisini döndürür → { id, kullanici_adi }
+export const oyuncuOlustur = (kullaniciAdi) => postJson('/oyuncular', { kullanici_adi: kullaniciAdi })
+
+// oyunTipi: 'fiyat_tahmin' | 'yuksek_dusuk' | 'modele_karsi' → { oyun_id, oyun_tipi, tur_sayisi }
+export const oyunBaslat = (oyuncuId, oyunTipi) =>
+  postJson('/oyunlar', { oyuncu_id: oyuncuId, oyun_tipi: oyunTipi })
+
+// → { sira, kartlar: [IlanKarti] }  (yuksek_dusuk'ta 2 kart). Bitmiş oyunda 409.
+export const soruGetir = (oyunId) => istek(`/oyunlar/${oyunId}/soru`)
+
+// cevap: fiyat_tahmin / modele_karsi → { ilan_id, tahmin_fiyat }
+//        yuksek_dusuk               → { ilan_id, ilan_id_2, secilen_ilan_id }
+// → { sira, puan, gercek_fiyat, gercek_fiyat_2?, dogru_mu?, model_tahmini?, model_puani?, toplam_puan, oyun_bitti }
+export const turGonder = (oyunId, cevap) => postJson(`/oyunlar/${oyunId}/turlar`, cevap)
+
+export const oyunuBitir = (oyunId) => postJson(`/oyunlar/${oyunId}/bitir`, {})
+
+// → { oyun_id, kullanici_adi, oyun_tipi, tur_sayisi, toplam_puan, bitti_mi }
+export const oyunOzeti = (oyunId) => istek(`/oyunlar/${oyunId}`)
+
+// → [{ sira, oyun_tipi, kullanici_adi, toplam_puan, tur_sayisi }]
+export const liderlikGetir = (oyunTipi, limit = 10) => {
+  const sorgu = new URLSearchParams({ limit })
+  if (oyunTipi) sorgu.set('oyun_tipi', oyunTipi)
+  return istek(`/liderlik?${sorgu}`)
+}

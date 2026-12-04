@@ -11,17 +11,17 @@ const KARTLAR = [
   {
     baslik: 'Fiyatı Tahmin Et',
     aciklama: 'Gerçek bir ilanı gör, fiyatını tahmin et; ne kadar yakınsan o kadar puan.',
-    yakinda: true,
+    yol: '/oyun/fiyat-tahmin',
   },
   {
     baslik: 'Yüksek mi Düşük mü',
     aciklama: 'Sıradaki araç daha mı pahalı, daha mı ucuz? Seriyi ne kadar uzatabilirsin?',
-    yakinda: true,
+    yol: '/oyun/yuksek-dusuk',
   },
   {
     baslik: 'Modele Karşı',
     aciklama: 'Aynı ilanı sen ve ML modeli tahmin edin; kim daha yakın?',
-    yakinda: true,
+    yol: '/oyun/modele-karsi',
   },
 ]
 
