@@ -51,12 +51,26 @@ def degerlendir(y_gercek_log, y_tahmin_log) -> dict:
     }
 
 
+# Monoton kısıtlar (03_iyilestirme.ipynb, bölüm 4): bu sütunlar ARTINCA tahmin ASLA artmasın (-1).
+# Kısıtsız model ilanların ~%30'unda "boyalı parça / km arttı, fiyat da arttı" diyordu (gürültü).
+# YAŞA KISIT YOK: klasik araçlar 30 yaşından sonra değer kazanıyor, bu gerçek bir örüntü.
+MONOTON = {"km": -1, "degisen_parca": -1, "boyali_parca": -1, "lokal_boyali_parca": -1}
+
+# Hiperparametreler (03_iyilestirme.ipynb, bölüm 5): RandomizedSearchCV ile 40 ayar arasından,
+# okunaklı olsun diye yuvarlanmış hâlleri. CV %7.11, test %7.17 (eski ayarlar: %7.23 / %7.44).
+AYARLAR = dict(
+    num_leaves=23, learning_rate=0.02, n_estimators=2000, min_child_samples=36,
+    subsample=0.76, subsample_freq=1, colsample_bytree=0.76, reg_lambda=5.8,
+)
+
+
 def model_olustur():
-    """Seçilen model (02_modeller.ipynb, Adım 5): LightGBM, 7 yaprak, 1000 ağaç, lr 0.05.
-    egit.py bu tarifi kullanır; notebook'ta aynı ayarları denemiştik (CV medyan hata ~%7.2).
+    """Seçilen model: LightGBM + monoton kısıtlar + aranan ayarlar (bkz. 02 ve 03 notebook'ları).
+    egit.py bu tarifi kullanır.
 
     Kategorikler ColumnTransformer'da BAŞA konuyor → çıktıda indeksleri hep 0..7 olur,
     LightGBM'e 'bunlar kategorik' diyebilmek için bu sabit indekslere ihtiyacımız var.
+    Aynı sıra monotone_constraints listesi için de önemli: her sütuna bir sayı, ÇIKTI sırasıyla.
     Sayısallar olduğu gibi geçer: LightGBM boşları (NaN) kendisi işliyor, imputer gerekmez."""
     from lightgbm import LGBMRegressor
     from sklearn.compose import ColumnTransformer
@@ -68,8 +82,9 @@ def model_olustur():
         ("say", "passthrough", SAYISAL),
     ])
     model = LGBMRegressor(
-        num_leaves=7, n_estimators=1000, learning_rate=0.05,
+        **AYARLAR,
         categorical_feature=list(range(len(KATEGORIK))),
+        monotone_constraints=[0] * len(KATEGORIK) + [MONOTON.get(s, 0) for s in SAYISAL],
         verbose=-1, random_state=42,
     )
     return Pipeline([("hazirlik", hazirlik), ("model", model)])

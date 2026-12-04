@@ -71,7 +71,7 @@ def main():
         "oof_tahminler": {int(i): int(round(float(np.exp(t)), -3))
                           for i, t in zip(df["ilan_id"], oof_tahmin)},
         "bilgi": {
-            "model": "LightGBM (7 yaprak, 1000 ağaç)",
+            "model": "LightGBM (23 yaprak, 2000 ağaç, km/parça monoton)",
             "egitim_tarihi": datetime.now().isoformat(timespec="seconds"),
             "ilan_sayisi": len(df),
             "cv_medyan_hata_yuzde": round(float(cv["Medyan hata %"]), 2),

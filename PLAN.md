@@ -139,3 +139,13 @@ CSV → PostgreSQL ⇄ FastAPI ⇄ React
   - hasarGecmisi 602 farklı yazım, %54 boş → kategorilere indir
   - renk/vergi/takas çok boş
   - parça sayılarında "belirtilmemiş" ≠ temiz
+
+## Model iyileştirme (notebooks/03_iyilestirme.ipynb — KULLANICI çalıştıracak)
+- Km/yıl>60k temizliği UYGULANMADI: 9 ilandan 7'si gerçek taksi (Albea, Symbol, Elantra...), sadece 2025 Fiesta / 2024 Megane şüpheli.
+- Yeni sütunlar (tramer, km/yıl, il, renk, takas, model adı, aralık bayrakları): hepsi std içinde → model verinin sınırında.
+- Monoton kısıt: yaş dahil → %7.71 (klasikler!). km + parçalar → %7.32, ihlal %30/%31 → %0.
+- RandomizedSearchCV (40 ayar, n_jobs=-1 ~25 sn) → kısıtlı + {num_leaves 23, lr 0.02, n_estimators 2034,
+  min_child_samples 36, subsample 0.76 (freq 1), colsample_bytree 0.76, reg_lambda 5.78}: CV 7.11±0.17, TEST 7.17 (eski 7.44).
+- [x] Yeni model devrede: ozellikler.MONOTON + AYARLAR → model_olustur(); egit.py → tüm veri CV %7.15 (eski %7.42),
+      %80 aralık ×0.859…×1.166, dosya 4.7 MB. test_model_monoton_parca_ve_km eklendi (27 test). API yeniden yüklendi.
+      Not: uvicorn --reload sadece .py değişince yeniden başlar; model yenilenince `touch api/model.py` ya da API'yi yeniden başlat.

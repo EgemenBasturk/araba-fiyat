@@ -133,3 +133,12 @@ def test_model_bilgisi():
     bilgi = client.get("/tahmin/model").json()
     assert bilgi["ilan_sayisi"] > 6000
     assert 0 < bilgi["cv_medyan_hata_yuzde"] < 15
+
+
+def test_model_monoton_parca_ve_km():
+    """Monoton kısıtlar (ozellikler.MONOTON): boyalı/değişen parça ya da km artınca fiyat ASLA artmamalı.
+    Kısıtsız modelde ilanların ~%30'unda bu bozuluyordu (03_iyilestirme.ipynb)."""
+    for alan, degerler in [("boyali_parca", range(0, 7)), ("degisen_parca", range(0, 7)),
+                           ("km", range(10_000, 300_001, 29_000))]:
+        fiyatlar = [_fiyat(**{alan: d}) for d in degerler]
+        assert fiyatlar == sorted(fiyatlar, reverse=True), f"{alan}: {fiyatlar}"
