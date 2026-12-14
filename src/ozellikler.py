@@ -22,7 +22,7 @@ HEDEF = "fiyat"
 
 
 def veri_oku() -> pd.DataFrame:
-    return pd.read_sql("SELECT * FROM ilan_detay", create_engine(VERITABANI))
+    return pd.read_sql("SELECT * FROM ilan_detay WHERE ilan_id >= 0", create_engine(VERITABANI))
 
 
 def X_y(df: pd.DataFrame):
@@ -64,7 +64,7 @@ AYARLAR = dict(
 )
 
 
-def model_olustur():
+def model_olustur(kategorik=KATEGORIK, sayisal=SAYISAL, monoton=MONOTON):
     """Seçilen model: LightGBM + monoton kısıtlar + aranan ayarlar (bkz. 02 ve 03 notebook'ları).
     egit.py bu tarifi kullanır.
 
@@ -78,13 +78,13 @@ def model_olustur():
     from sklearn.preprocessing import OrdinalEncoder
 
     hazirlik = ColumnTransformer([
-        ("kat", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1), KATEGORIK),
-        ("say", "passthrough", SAYISAL),
+        ("kat", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1), kategorik),
+        ("say", "passthrough", sayisal),
     ])
     model = LGBMRegressor(
         **AYARLAR,
-        categorical_feature=list(range(len(KATEGORIK))),
-        monotone_constraints=[0] * len(KATEGORIK) + [MONOTON.get(s, 0) for s in SAYISAL],
+        categorical_feature=list(range(len(kategorik))),
+        monotone_constraints=[0] * len(kategorik) + [monoton.get(s, 0) for s in sayisal],
         verbose=-1, random_state=42,
     )
     return Pipeline([("hazirlik", hazirlik), ("model", model)])

@@ -8,6 +8,7 @@ from sqlalchemy import text
 
 from api.db import engine
 from api.main import app
+from api.model import model_paketi, tahmin_paketi
 from api.puanlama import TUR_SAYISI, fiyat_puani
 
 client = TestClient(app)
@@ -125,7 +126,13 @@ def test_modele_karsi_model_tahmini_doner(oyuncu):
     kart = client.get(f"/oyunlar/{oyun_id}/soru").json()["kartlar"][0]
     sonuc = client.post(f"/oyunlar/{oyun_id}/turlar",
                         json={"ilan_id": kart["ilan_id"], "tahmin_fiyat": 1_000_000}).json()
-    assert sonuc["model_tahmini"] > 0
+    ilan_id = kart["ilan_id"]
+    with engine.connect() as db:
+        veri_2026 = db.execute(text("SELECT EXISTS (SELECT 1 FROM ilanlar WHERE ilan_id < 0)")).scalar_one()
+    assert (ilan_id < 0) == veri_2026
+    paket = tahmin_paketi() if veri_2026 else model_paketi()
+    assert sonuc["gercek_fiyat"] == _fiyat(ilan_id)
+    assert sonuc["model_tahmini"] == paket["oof_tahminler"][abs(ilan_id)]
     assert sonuc["model_puani"] == fiyat_puani(sonuc["model_tahmini"], sonuc["gercek_fiyat"])
 
 

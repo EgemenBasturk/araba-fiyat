@@ -35,6 +35,13 @@ def istekten_tablo(istek: TahminIstegi, paket: dict) -> pd.DataFrame:
     (hata vermez, sadece yanlış sayı söyler). Buna 'training-serving skew' denir.
     """
     satir = {
+        "model": istek.model or "bilinmiyor",
+        "vites_tipi": istek.vites,
+        "yakit_tipi": istek.yakit,
+        "degisen": istek.degisen_parca,
+        "boyali": istek.boyali_parca,
+        "tramer_var": istek.tramer_var if istek.tramer_var is not None else
+                      {"var": 1, "agir_hasar": 1, "yok": 0}.get(istek.hasar_durumu),
         # Eğitimde yas = ilan yılı (2025) − yil idi. 2026 model araç gelirse -1 yerine 0 diyoruz.
         "yas": max(paket["referans_yil"] - istek.yil, 0),
         "km": istek.km,
@@ -51,10 +58,17 @@ def istekten_tablo(istek: TahminIstegi, paket: dict) -> pd.DataFrame:
         "yakit": istek.yakit,
         "kasa_tipi": istek.kasa_tipi or "bilinmiyor",
         # Eğitimde de boş olanlar "bilinmiyor" yapılmıştı (ozellikler.X_y) → aynı değeri veriyoruz.
-        "cekis": "bilinmiyor",
+        "cekis": istek.cekis or "bilinmiyor",
         "satici_turu": "bilinmiyor",
         "hasar_durumu": istek.hasar_durumu,
     }
     tablo = pd.DataFrame([satir])[paket["sayisal"] + paket["kategorik"]]   # sütun sırası eğitimdeki gibi
     tablo[paket["sayisal"]] = tablo[paket["sayisal"]].astype(float)         # None → NaN
     return tablo
+
+
+@lru_cache(maxsize=1)
+def tahmin_paketi() -> dict:
+    import joblib
+
+    return joblib.load(MODEL_DOSYASI.with_name("fiyat_modeli_2026.joblib"))

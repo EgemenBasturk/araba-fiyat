@@ -30,9 +30,26 @@ KOK = Path(__file__).resolve().parent.parent
 MODEL_DOSYASI = KOK / "models" / "fiyat_modeli.joblib"
 
 
-def main():
-    df = veri_oku()
-    X, y = X_y(df)
+def main(yeni_veri=False):
+    dosya = MODEL_DOSYASI
+    if yeni_veri:
+        from yukle_2026 import temiz_veri
+
+        df = temiz_veri()
+        referans_yil = 2026
+        df["yas"] = referans_yil - df["yil"]
+        df["tramer_var"] = df["tramer_var"].astype(int)
+        kategorik = ["marka", "seri", "vites_tipi", "yakit_tipi", "kasa_tipi", "cekis", "model"]
+        sayisal = ["yas", "km", "motor_hacmi", "motor_gucu", "degisen", "boyali", "tramer_var"]
+        tarif = model_olustur(kategorik, sayisal, dict.fromkeys(["km", "degisen", "boyali", "tramer_var"], -1))
+        X, y = df[kategorik + sayisal], np.log(df["fiyat"])
+        dosya = dosya.with_name("fiyat_modeli_2026.joblib")
+    else:
+        df = veri_oku()
+        X, y = X_y(df)
+        referans_yil = int(df["ilan_tarihi"].max().year)
+        kategorik, sayisal = KATEGORIK, SAYISAL
+        tarif = model_olustur()
     print(f"{len(df)} ilan okundu.")
 
     # 1) Belirsizlik aralığı için: modelin GÖRMEDİĞİ ilanlardaki hatalarına bakıyoruz.
@@ -41,7 +58,7 @@ def main():
     #    "tahminin genelde ne kadar altına/üstüne düşüyoruz"u söyler → %80'lik aralık.
     print("Çapraz doğrulama ile hatalar ölçülüyor (5 kat)...")
     katlar = KFold(n_splits=5, shuffle=True, random_state=42)
-    oof_tahmin = cross_val_predict(model_olustur(), X, y, cv=katlar)
+    oof_tahmin = cross_val_predict(tarif, X, y, cv=katlar)
     artik = y - oof_tahmin
     alt_carpan, ust_carpan = np.exp(np.quantile(artik, [0.10, 0.90]))
     kapsama = np.mean((y >= oof_tahmin + np.log(alt_carpan)) & (y <= oof_tahmin + np.log(ust_carpan)))
@@ -51,16 +68,16 @@ def main():
 
     # 2) Son model: tüm veriyle.
     print("Son model tüm veriyle eğitiliyor...")
-    model = model_olustur().fit(X, y)
+    model = tarif.fit(X, y)
 
     # 3) Modelin yanında API'nin ihtiyaç duyacağı her şeyi tek pakette saklıyoruz.
     #    API bu paketi açınca src/ klasörüne veya veritabanına ihtiyaç duymadan tahmin yapabilir.
     paket = {
         "model": model,
-        "sayisal": SAYISAL,
-        "kategorik": KATEGORIK,
+        "sayisal": sayisal,
+        "kategorik": kategorik,
         # Yaşı neye göre hesaplayacağız? Verideki ilanlar 2025'ten → yaş = 2025 − yıl.
-        "referans_yil": int(df["ilan_tarihi"].max().year),
+        "referans_yil": referans_yil,
         # Hangi marka+seri çiftlerini tanıyoruz? Tanımadığımız seri gelirse 404 vereceğiz:
         # model tanımadığı seri için de bir sayı üretir ama o sayı sadece tahmin değil, uydurma olur.
         "bilinen_seriler": sorted(set(zip(df["marka"], df["seri"]))),
@@ -78,10 +95,19 @@ def main():
             "cv_mape_yuzde": round(float(cv["MAPE %"]), 2),
         },
     }
-    MODEL_DOSYASI.parent.mkdir(exist_ok=True)
-    joblib.dump(paket, MODEL_DOSYASI)
-    print(f"Kaydedildi: {MODEL_DOSYASI.relative_to(KOK)} ({MODEL_DOSYASI.stat().st_size / 1e6:.1f} MB)")
+    if yeni_veri:
+        katalog = {}
+        for (marka, seri), grup in df.groupby(["marka", "seri"]):
+            katalog.setdefault(marka, {})[seri] = sorted(grup["model"].unique())
+        paket["katalog"] = katalog
+    dosya.parent.mkdir(exist_ok=True)
+    joblib.dump(paket, dosya)
+    print(f"Kaydedildi: {dosya.relative_to(KOK)} ({dosya.stat().st_size / 1e6:.1f} MB)")
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--veri-2026", action="store_true", help="Nisan 2026 CSV dosyasıyla eğit")
+    main(parser.parse_args().veri_2026)

@@ -1,6 +1,7 @@
 # Veri + veritabanı
 numpy==2.5.5
 pandas==3.1.1
+openpyxl==3.1.5
 psycopg==3.3.9
 psycopg-binary==3.3.9
 SQLAlchemy==2.1.9

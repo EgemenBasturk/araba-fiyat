@@ -7,14 +7,14 @@ Değişen tek şey içerisi: artık km, motor gücü, boya/değişen, hasar gibi
 import numpy as np
 from fastapi import APIRouter, Depends, HTTPException
 
-from api.model import istekten_tablo, model_paketi
+from api.model import istekten_tablo, tahmin_paketi
 from api.semalar import ModelBilgisi, TahminCevabi, TahminIstegi
 
 router = APIRouter(tags=["tahmin"])
 
 
 @router.post("/tahmin", response_model=TahminCevabi)
-def tahmin(istek: TahminIstegi, paket: dict = Depends(model_paketi)):
+def tahmin(istek: TahminIstegi, paket: dict = Depends(tahmin_paketi)):
     # Depends(model_paketi): FastAPI bu fonksiyonu çağırıp sonucu 'paket'e koyar.
     # lru_cache sayesinde bu her istekte diskten okumak değil, hafızadaki nesneyi almak demek.
 
@@ -26,6 +26,8 @@ def tahmin(istek: TahminIstegi, paket: dict = Depends(model_paketi)):
             detail=f"{istek.marka} {istek.seri} eğitim verisinde yok, tahmin yapılamıyor",
         )
 
+    if istek.model and istek.model not in paket["katalog"][istek.marka][istek.seri]:
+        raise HTTPException(status_code=422, detail="Model seçilen marka ve seriye ait değil")
     tablo = istekten_tablo(istek, paket)
     log_tahmin = paket["model"].predict(tablo)[0]
     fiyat = float(np.exp(log_tahmin))      # model log(fiyat) öğrendi → exp ile TL'ye dönüyoruz
@@ -40,6 +42,11 @@ def tahmin(istek: TahminIstegi, paket: dict = Depends(model_paketi)):
 
 
 @router.get("/tahmin/model", response_model=ModelBilgisi)
-def model_bilgisi(paket: dict = Depends(model_paketi)):
+def model_bilgisi(paket: dict = Depends(tahmin_paketi)):
     """Şu an hangi model çalışıyor, ne zaman eğitildi, ne kadar isabetli?"""
     return paket["bilgi"]
+
+
+@router.get("/tahmin/katalog")
+def katalog(paket: dict = Depends(tahmin_paketi)) -> dict[str, dict[str, list[str]]]:
+    return paket["katalog"]

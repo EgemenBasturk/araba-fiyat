@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
-  markalariGetir,
+  tahminKataloguGetir,
   modelBilgisiGetir,
-  serileriGetir,
   tahminAl,
 } from '../api.js'
 import { sayiYaz, tlYaz, yuzdeYaz } from '../bicim.js'
@@ -16,13 +15,12 @@ const VITESLER = ['Düz', 'Otomatik', 'Yarı Otomatik']
 const YAKITLAR = ['Benzin', 'Dizel', 'LPG & Benzin', 'Hibrit', 'Elektrik']
 const KASA_TIPLERI = [
   'Sedan', 'Hatchback/5', 'Hatchback/3', 'Station wagon', 'Coupe',
-  'MPV', 'Cabrio', 'Roadster', 'SUV',
+  'MPV', 'Cabrio', 'Roadster', 'SUV', 'Pick-up',
 ]
+const CEKIS_TIPLERI = ['Önden Çekiş', 'Arkadan İtiş', '4WD (Sürekli)', 'AWD (Elektronik)']
 const HASAR_DURUMLARI = [
   { value: 'yok', etiket: 'Hasar kaydı yok' },
   { value: 'var', etiket: 'Hasar kaydı var' },
-  { value: 'agir_hasar', etiket: 'Ağır hasar' },
-  { value: 'belirtilmemis', etiket: 'Belirtilmemiş' },
   { value: 'bilinmiyor', etiket: 'Bilinmiyor' },
 ]
 const PARCA_SAYILARI = Array.from({ length: 14 }, (_, i) => i) // 0..13
@@ -33,11 +31,13 @@ const BU_YIL = new Date().getFullYear()
 const BOS_FORM = {
   marka: '',
   seri: '',
+  model: '',
   yil: '',
   km: '',
   vites: 'Düz',
   yakit: 'Benzin',
   kasa_tipi: '',
+  cekis: '',
   motor_hacmi: '',
   motor_gucu: '',
   boyali_parca: '0',
@@ -49,10 +49,13 @@ const BOS_FORM = {
 function istegeCevir(form) {
   return {
     ...form,
+    model: form.model || null,
+    tramer_var: form.hasar_durumu === 'bilinmiyor' ? null : form.hasar_durumu === 'var',
     yil: Number(form.yil),
     km: Number(form.km),
     // Boş bırakılan opsiyonel alanlar null gider (API "bilinmiyor" kabul eder).
     kasa_tipi: form.kasa_tipi || null,
+    cekis: form.cekis || null,
     motor_hacmi: form.motor_hacmi ? Number(form.motor_hacmi) : null,
     motor_gucu: form.motor_gucu ? Number(form.motor_gucu) : null,
     boyali_parca: Number(form.boyali_parca),
@@ -71,8 +74,10 @@ function hataMetni(hata) {
 export default function Tahmin() {
   // useState: bileşenin "hafızası". Değer değişince React bileşeni yeniden çizer.
   const [form, setForm] = useState(BOS_FORM)
-  const [markalar, setMarkalar] = useState([])
-  const [seriler, setSeriler] = useState([])
+  const [katalog, setKatalog] = useState({})
+  const markalar = Object.keys(katalog)
+  const seriler = Object.keys(katalog[form.marka] ?? {})
+  const modeller = katalog[form.marka]?.[form.seri] ?? []
   const [modelBilgisi, setModelBilgisi] = useState(null)
 
   const [yukleniyor, setYukleniyor] = useState(false)
@@ -82,39 +87,22 @@ export default function Tahmin() {
   // useEffect(..., []): sadece sayfa ilk açıldığında bir kez çalışır.
   // Marka listesi ve model bilgisi değişmeyeceği için bir kez çekmek yeterli.
   useEffect(() => {
-    markalariGetir()
-      .then(setMarkalar)
+    tahminKataloguGetir()
+      .then(setKatalog)
       .catch((h) => setHata(hataMetni(h)))
     modelBilgisiGetir()
       .then(setModelBilgisi)
       .catch(() => {}) // alt bilgi; gelmezse sayfa yine çalışsın
   }, [])
 
-  // Marka değişince serileri çek. [form.marka] → sadece marka değiştiğinde çalışır.
-  // (Eski listeyi temizlemeyi burada değil, degistir() içinde yapıyoruz: efektte
-  // senkron setState fazladan bir çizim daha tetikler.)
-  useEffect(() => {
-    if (!form.marka) return
-    // "iptal" bayrağı: kullanıcı hızlıca A sonra B markasını seçerse, A'nın geç
-    // gelen cevabı B'nin listesinin üstüne yazmasın (yarış durumu / race condition).
-    let iptal = false
-    serileriGetir(form.marka)
-      .then((liste) => !iptal && setSeriler(liste))
-      .catch((h) => !iptal && setHata(hataMetni(h)))
-    // Efektten dönen fonksiyon, efekt bir sonraki sefer çalışmadan önce çağrılır.
-    return () => {
-      iptal = true
-    }
-  }, [form.marka])
-
   // Tüm alanlar için tek değişiklik işleyicisi: input'un "name"i form'daki anahtarla aynı.
   function degistir(e) {
     const { name, value } = e.target
-    if (name === 'marka') setSeriler([]) // yeni markanın serileri gelene kadar liste boş
     setForm((onceki) => {
       const yeni = { ...onceki, [name]: value }
       // Marka değişince eski seri artık geçersiz → sıfırla.
       if (name === 'marka') yeni.seri = ''
+      if (name === 'marka' || name === 'seri') yeni.model = ''
       return yeni
     })
   }
@@ -172,6 +160,14 @@ export default function Tahmin() {
         </label>
 
         <label>
+          Model / donanım
+          <select name="model" value={form.model} onChange={degistir} disabled={!form.seri}>
+            <option value="">{form.seri ? 'Bilmiyorum' : 'Önce seri seçin'}</option>
+            {modeller.map((m) => <option key={m}>{m}</option>)}
+          </select>
+        </label>
+
+        <label>
           Yıl
           <input
             type="number" name="yil" value={form.yil} onChange={degistir}
@@ -206,6 +202,14 @@ export default function Tahmin() {
           <select name="kasa_tipi" value={form.kasa_tipi} onChange={degistir}>
             <option value="">Bilmiyorum</option>
             {KASA_TIPLERI.map((k) => <option key={k}>{k}</option>)}
+          </select>
+        </label>
+
+        <label>
+          Çekiş tipi
+          <select name="cekis" value={form.cekis} onChange={degistir}>
+            <option value="">Bilmiyorum</option>
+            {CEKIS_TIPLERI.map((tip) => <option key={tip}>{tip}</option>)}
           </select>
         </label>
 
@@ -270,7 +274,7 @@ export default function Tahmin() {
             %80 ihtimalle {tlYaz(sonuc.alt_sinir)} – {tlYaz(sonuc.ust_sinir)} arası
           </div>
           <p className="not">
-            Model Nisan 2025 ilanlarıyla eğitildi; bugünkü fiyatlar enflasyon nedeniyle daha yüksek olabilir.
+            Tahmin, Nisan 2026 ilan fiyatlarını yansıtır.
           </p>
         </section>
       )}

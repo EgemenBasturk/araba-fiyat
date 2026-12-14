@@ -62,6 +62,7 @@ export const tahminAl = (arac) =>
   istek('/tahmin', { method: 'POST', body: JSON.stringify(arac) })
 
 export const modelBilgisiGetir = () => istek('/tahmin/model')
+export const tahminKataloguGetir = () => istek('/tahmin/katalog')
 
 // Oyunlar için: rastgele bir ilan kartı (marka verilirse o markadan).
 export const rastgeleIlanGetir = (marka) => {

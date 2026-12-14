@@ -31,6 +31,9 @@ class TahminIstegi(BaseModel):
     boyali_parca: int = Field(default=0, ge=0, le=13)
     degisen_parca: int = Field(default=0, ge=0, le=13)
     hasar_durumu: HasarDurumu = "bilinmiyor"
+    model: str | None = None
+    tramer_var: bool | None = None
+    cekis: str | None = None
 
 
 class TahminCevabi(BaseModel):

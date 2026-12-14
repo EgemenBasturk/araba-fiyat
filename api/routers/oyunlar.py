@@ -18,7 +18,7 @@ from sqlalchemy import Connection, text
 from sqlalchemy.exc import DBAPIError
 
 from api.db import get_db, get_db_yazma
-from api.model import model_paketi
+from api.model import model_paketi, tahmin_paketi
 from api.puanlama import (
     OYUNA_UYGUN, TUR_SAYISI, YUKSEK_DUSUK_MIN_ORAN, YUKSEK_DUSUK_PUANI, fiyat_puani,
 )
@@ -122,9 +122,22 @@ _SORULMAMIS = """
 # (SQL'in üç değerli mantığı: x NOT IN (1, NULL) → bilinmiyor). O yüzden ilan_id_2'nin NULL'larını eledik.
 
 
+def _veri_2026(db: Connection, oyun: dict) -> bool:
+    if oyun["oyun_tipi"] != "modele_karsi":
+        return False
+    # İlk tur hangi veriyle oynandıysa sonraki turlar da aynı dönemde kalır.
+    return db.execute(text("""
+        SELECT COALESCE(
+            (SELECT ilan_id < 0 FROM oyun_turlari WHERE oyun_id = :id ORDER BY sira LIMIT 1),
+            EXISTS (SELECT 1 FROM ilanlar WHERE ilan_id < 0)
+        )
+    """), {"id": oyun["id"]}).scalar_one()
+
+
 @router.get("/oyunlar/{oyun_id}/soru", response_model=Soru)
 def soru(oyun_id: int, db: Connection = Depends(get_db)):
     oyun = _oyunu_getir(db, oyun_id)
+    veri_2026 = _veri_2026(db, oyun)
     sira = db.execute(
         text("SELECT COUNT(*) + 1 FROM oyun_turlari WHERE oyun_id = :id"), {"id": oyun_id}
     ).scalar_one()
@@ -132,8 +145,12 @@ def soru(oyun_id: int, db: Connection = Depends(get_db)):
     # OYUNA_UYGUN ve _SORULMAMIS kodun içinde SABİT metinler (kullanıcıdan gelmiyor),
     # o yüzden f-string ile birleştirmek burada güvenli. Kullanıcıdan gelen her değer :param ile gidiyor.
     kart1 = db.execute(
-        text(f"SELECT * FROM ilan_detay WHERE {OYUNA_UYGUN} AND {_SORULMAMIS} ORDER BY random() LIMIT 1"),
-        {"oyun_id": oyun_id},
+        text(f"""
+            SELECT * FROM ilan_detay
+            WHERE (ilan_id < 0) = :veri_2026 AND {OYUNA_UYGUN} AND {_SORULMAMIS}
+            ORDER BY random() LIMIT 1
+        """),
+        {"oyun_id": oyun_id, "veri_2026": veri_2026},
     ).mappings().first()
     if kart1 is None:
         raise HTTPException(status_code=404, detail="Sorulacak ilan kalmadı")
@@ -145,6 +162,7 @@ def soru(oyun_id: int, db: Connection = Depends(get_db)):
             text(f"""
                 SELECT * FROM ilan_detay
                 WHERE {OYUNA_UYGUN} AND {_SORULMAMIS}
+                  AND ilan_id >= 0
                   AND ilan_id <> :ilk
                   AND (fiyat >= :f * :oran OR fiyat <= :f / :oran)
                 ORDER BY random() LIMIT 1
@@ -163,8 +181,7 @@ def soru(oyun_id: int, db: Connection = Depends(get_db)):
 # --- Tur (cevap) ------------------------------------------------------------------
 
 @router.post("/oyunlar/{oyun_id}/turlar", response_model=TurSonucu)
-def tur_gonder(oyun_id: int, istek: TurIstegi,
-               db: Connection = Depends(get_db_yazma), paket: dict = Depends(model_paketi)):
+def tur_gonder(oyun_id: int, istek: TurIstegi, db: Connection = Depends(get_db_yazma)):
     """Cevabı puanlar, kaydeder, gerekiyorsa oyunu bitirir — hepsi TEK transaction'da."""
     # 1) Oyunu kilitle (çift tıklama koruması, bkz. _oyunu_getir)
     oyun = _oyunu_getir(db, oyun_id, kilitle=True)
@@ -172,8 +189,10 @@ def tur_gonder(oyun_id: int, istek: TurIstegi,
 
     # 2) Gerçek fiyatları veritabanından al (istemcinin söylediğine güvenmiyoruz)
     idler = [i for i in (istek.ilan_id, istek.ilan_id_2) if i is not None]
+    veri_2026 = _veri_2026(db, oyun)
     fiyatlar = dict(db.execute(
-        text("SELECT ilan_id, fiyat FROM ilanlar WHERE ilan_id = ANY(:idler)"), {"idler": idler}
+        text("SELECT ilan_id, fiyat FROM ilanlar WHERE ilan_id = ANY(:idler) AND (ilan_id < 0) = :veri_2026"),
+        {"idler": idler, "veri_2026": veri_2026},
     ).all())
     if len(fiyatlar) != len(set(idler)):
         raise HTTPException(status_code=404, detail="İlan bulunamadı")
@@ -195,7 +214,10 @@ def tur_gonder(oyun_id: int, istek: TurIstegi,
         puan = fiyat_puani(istek.tahmin_fiyat, gercek)
         if tip == "modele_karsi":
             # Modelin bu ilanı HİÇ GÖRMEDEN yaptığı tahmin (egit.py'deki çapraz doğrulama).
-            model_tahmini = paket["oof_tahminler"][istek.ilan_id]
+            paket = tahmin_paketi() if veri_2026 else model_paketi()
+            model_tahmini = paket["oof_tahminler"].get(abs(istek.ilan_id))
+            if model_tahmini is None:
+                raise HTTPException(status_code=409, detail="Bu ilanın model tahmini bulunamadı")
             sonuc |= {"model_tahmini": model_tahmini, "model_puani": fiyat_puani(model_tahmini, gercek)}
 
     # 4) Kaydet. Sıra numarası = bu oyundaki tur sayısı + 1 (kilit sayesinde güvenli).

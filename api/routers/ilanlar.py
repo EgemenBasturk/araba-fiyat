@@ -63,7 +63,7 @@ def rastgele_ilan(marka: str | None = None, db: Connection = Depends(get_db)):
         text("""
             SELECT *
             FROM ilan_detay
-            WHERE (CAST(:marka AS TEXT) IS NULL OR marka = :marka)
+            WHERE ilan_id >= 0 AND (CAST(:marka AS TEXT) IS NULL OR marka = :marka)
             ORDER BY random()
             LIMIT 1
         """),
